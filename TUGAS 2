@@ -1,0 +1,166 @@
+                             ###### DATABASES ######
+
+mysql> CREATE DATABASE db_mahasiswa;
+Query OK, 1 row affected (0.01 sec)
+
+mysql> USE db_mahasiswa;
+Database changed
+
+mysql>
+mysql> CREATE TABLE mahasiswa (
+    ->     id INT AUTO_INCREMENT PRIMARY KEY,
+    ->     nama VARCHAR(100),
+    ->     nim VARCHAR(20),
+    ->     prodi VARCHAR(50),
+    ->     email VARCHAR(100)
+    -> );
+Query OK, 0 rows affected (0.04 sec)
+
+mysql> INSERT INTO mahasiswa (nama, nim, prodi, email) VALUES
+    -> ('Hilmi Farel Arrazak', '240306013', 'Teknologi Informasi', 'hilmifarelarrazak331@gmail.com'),
+    -> ('Ajewinata', '240306009', 'Teknologi Informasi', 'ajewinata@gmail.com'),
+    -> ('Izzul Faraby', '240306049', 'Teknologi Informasi', 'izzulfaraby@gmail.com');
+Query OK, 3 rows affected (0.02 sec)
+
+  
+
+  
+
+                                 ###### Koneksi.php ######
+<?php
+$host = "localhost";
+$user = "root";
+$pass = "";
+$db   = "db_mahasiswa";
+
+$conn = mysqli_connect($host, $user, $pass, $db);
+
+if (!$conn) {
+    die("Koneksi gagal: " . mysqli_connect_error());
+}
+?>
+
+
+
+  
+  
+                                ###### CRUD.php ######
+<?php
+include "koneksi.php";
+
+// CREATE
+if (isset($_POST['tambah'])) {
+    mysqli_query($conn, "INSERT INTO mahasiswa (nama,nim,prodi,email) 
+    VALUES ('$_POST[nama]','$_POST[nim]','$_POST[prodi]','$_POST[email]')");
+    header("Location: index.php");
+}
+
+// DELETE
+if (isset($_GET['hapus'])) {
+    mysqli_query($conn, "DELETE FROM mahasiswa WHERE id=$_GET[hapus]");
+    header("Location: index.php");
+}
+
+// AMBIL DATA EDIT
+$edit = null;
+if (isset($_GET['edit'])) {
+    $result = mysqli_query($conn, "SELECT * FROM mahasiswa WHERE id=$_GET[edit]");
+    $edit = mysqli_fetch_assoc($result);
+}
+
+// UPDATE
+if (isset($_POST['update'])) {
+    mysqli_query($conn, "UPDATE mahasiswa SET 
+        nama='$_POST[nama]',
+        nim='$_POST[nim]',
+        prodi='$_POST[prodi]',
+        email='$_POST[email]'
+        WHERE id=$_POST[id]");
+    header("Location: index.php");
+}
+?>
+
+
+                 
+                 
+                         ###### DATA_TABLE.html ######
+<html>
+<head>
+    <title>CRUD DATA Mahasiswa</title>
+
+    <link rel="stylesheet" href="jquery.dataTables.min.css"></link>
+    <script src="jquery-3.7.0.min.js"></script> 
+    <script src="jquery.dataTables.min.js"></script>
+
+    <style>
+        button { margin-bottom: 15px; }
+        .dataTables_length { margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<h2>Silahkan Input Data Anda</h2>
+
+<form method="POST">
+    <input type="hidden" name="id" value="<?= $edit['id'] ?? '' ?>">
+
+    <input type="text" name="nama" placeholder="Nama" required 
+        value="<?= $edit['nama'] ?? '' ?>"><br><br>
+
+    <input type="text" name="nim" placeholder="NIM" required 
+        value="<?= $edit['nim'] ?? '' ?>"><br><br>
+
+    <input type="text" name="prodi" placeholder="Prodi" required 
+        value="<?= $edit['prodi'] ?? '' ?>"><br><br>
+
+    <input type="email" name="email" placeholder="Email" required 
+        value="<?= $edit['email'] ?? '' ?>"><br><br>
+
+    <?php if ($edit): ?>
+        <button type="submit" name="update">Update</button>
+    <?php else: ?>
+        <button type="submit" name="tambah">Tambah</button>
+    <?php endif; ?>
+</form>
+
+<hr>
+
+<table border="1" cellpadding="10" id="table1">
+<thead>
+<tr>
+    <th>Nama</th> 
+    <th>NIM</th>
+    <th>Prodi</th>
+    <th>Email</th>
+    <th>Aksi</th>
+</tr>
+</thead>
+<tbody>
+
+<?php
+$data = mysqli_query($conn, "SELECT * FROM mahasiswa");
+while ($row = mysqli_fetch_assoc($data)) {
+?>
+<tr>
+    <td><?= $row['nama'] ?></td>
+    <td><?= $row['nim'] ?></td>
+    <td><?= $row['prodi'] ?></td>
+    <td><?= $row['email'] ?></td>
+    <td>
+        <a href="?edit=<?= $row['id'] ?>">Edit</a> |
+        <a href="?hapus=<?= $row['id'] ?>" onclick="return confirm('Hapus data?')">Hapus</a>
+    </td>
+</tr>
+<?php } ?>
+
+</tbody>
+</table>
+
+<script>
+    $(document).ready(function () {
+    $('#table1').DataTable();
+    });
+</script>
+
+</body>
+</html>
